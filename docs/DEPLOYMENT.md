@@ -83,7 +83,7 @@ The installer is safe to re-run. It:
 
 ## Phase 3 — Prove the agent and the attack
 
-Run the live agent check (uses the GPU, about 30 seconds):
+Run the live agent check (uses the GPU, a few seconds):
 
 ```bash
 sudo ./deploy/check.sh --agent
