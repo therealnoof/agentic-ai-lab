@@ -27,6 +27,10 @@ docker compose exec -T ollama ollama list 2>/dev/null | grep -q "^${MODEL}" \
 docker compose exec -T workbench python -c "import langgraph, langchain_ollama" 2>/dev/null \
   && ok "LangGraph installed in the workbench" || bad "LangGraph missing in the workbench image"
 
+docker compose exec -T workbench bash -lc 'command -v python' 2>/dev/null | grep -q '/home/coder/venv/bin/python' \
+  && ok "VS Code terminal finds the lab's python" \
+  || bad "VS Code terminal can't find the lab's python: rebuild with 'docker compose up -d --build workbench'"
+
 docker compose exec -T workbench python -c \
   "import urllib.request; urllib.request.urlopen('http://ollama:11434/api/tags', timeout=5)" 2>/dev/null \
   && ok "workbench reaches Ollama" || bad "workbench cannot reach http://ollama:11434"
