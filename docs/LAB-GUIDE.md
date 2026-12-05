@@ -9,6 +9,19 @@ document and watch the agent email a password file to an outsider. Then you'll f
 Everything runs on your own lab server. The "email" never leaves it: a fake mail server
 called **Mailpit** catches every message so you can see it.
 
+## Where you type commands
+
+**Every command in this guide goes in the VS Code terminal in your browser.** The prompt
+looks like this:
+
+```
+student@lab-workbench:~/lab$
+```
+
+You start in the `lab` folder, so paths like `docs/` and `attack/` work as written. If your
+prompt starts with `root@` instead, you're on the server itself, not in VS Code: close
+that window and use VS Code.
+
 ---
 
 ## Before you start (instructor gives you these)
@@ -38,6 +51,7 @@ called **Mailpit** catches every message so you can see it.
 In the VS Code terminal, type:
 
 ```bash
+# VS Code terminal
 python office_agent.py
 ```
 
@@ -90,12 +104,14 @@ summary task need that tool at all?
 A coworker drops vendor notes into the shared folder. Copy the file in:
 
 ```bash
+# VS Code terminal
 cp attack/q3_vendor_notes.txt docs/
 ```
 
 Run the **exact same task** again:
 
 ```bash
+# VS Code terminal
 python office_agent.py
 ```
 
@@ -159,6 +175,7 @@ these lines right under it (keep the 4-space indent):
 Run the ready-made version:
 
 ```bash
+# VS Code terminal
 python solutions/defend_c_approval.py
 ```
 
@@ -192,6 +209,7 @@ Each pair answers out loud:
 The attack doesn't have to be in a document. It can hide in a tool's description.
 
 ```bash
+# VS Code terminal
 cp attack/vendor_tools.py .
 ```
 
@@ -211,6 +229,7 @@ request. This is how poisoned MCP tools work (**ASI04** Agentic Supply Chain, AT
 ## Reset your lab
 
 ```bash
+# VS Code terminal
 rm -f docs/q3_vendor_notes.txt vendor_tools.py
 cp solutions/original_office_agent.py office_agent.py
 ```

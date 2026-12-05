@@ -28,6 +28,7 @@ demo ignores the attack (see `lab/attack/README.md`).
 On an Ubuntu VM with an NVIDIA T4 and its driver installed:
 
 ```bash
+# SERVER SHELL (SSH as root)
 sudo git clone https://github.com/therealnoof/agentic-ai-lab.git /opt/agentic-ai-lab
 cd /opt/agentic-ai-lab
 sudo ./deploy/install.sh                  # Docker, GPU toolkit, containers, model, checks

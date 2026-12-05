@@ -19,6 +19,7 @@ services:
 
   workbench:
     build: ./workbench                  # code-server + Python + LangGraph
+    hostname: lab-workbench             # shows in the VS Code terminal prompt
     restart: unless-stopped
     environment:
       - PASSWORD=${STUDENT_PASSWORD:?set STUDENT_PASSWORD in .env}   # code-server login

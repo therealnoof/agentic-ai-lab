@@ -19,6 +19,7 @@ ENV PATH="/home/coder/venv/bin:$PATH"
 USER root
 RUN echo 'export PATH="/home/coder/venv/bin:$PATH"' > /etc/profile.d/lab-venv.sh \
     && echo 'export PATH="/home/coder/venv/bin:$PATH"' >> /home/coder/.bashrc \
+    && printf '%s\n' 'export PS1="\[\e[1;32m\]student@lab-workbench\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ "' >> /home/coder/.bashrc \
     && chown coder:coder /home/coder/.bashrc
 USER coder
 

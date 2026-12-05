@@ -7,6 +7,18 @@ For the student steps, see [LAB-GUIDE.md](LAB-GUIDE.md).
 
 **Time:** about 45 minutes the first time, most of it downloads.
 
+### Two places you type commands
+
+| Where | Prompt looks like | Who uses it | Current folder | Paths look like |
+| --- | --- | --- | --- | --- |
+| **Server shell** (SSH to the VM) | `root@ip-10-1-1-4:/opt/agentic-ai-lab#` | Instructor only | `/opt/agentic-ai-lab` (repo root) | `lab/docs/`, `lab/attack/` |
+| **VS Code terminal** (browser, port 8080) | `student@lab-workbench:~/lab$` | Students, and the instructor's dry run | `/home/coder/lab` (inside the workbench container) | `docs/`, `attack/` |
+
+Every command block below starts with a comment saying which one it is. The student lab
+must always work from the **VS Code terminal**; the server shell is only for building,
+checking and resetting. To reach the workbench from the server shell, wrap a command in
+`sudo docker compose exec workbench bash -lc "cd /home/coder/lab && <command>"`.
+
 ---
 
 ## Phase 0 — What you need
@@ -26,6 +38,7 @@ and Python packages are all inside it.
 ## Phase 1 — GPU driver (550 or newer)
 
 ```bash
+# SERVER SHELL (SSH as root)
 nvidia-smi
 ```
 
@@ -36,6 +49,7 @@ CPU, which makes every agent step take minutes. Many images ship with 535.
 To install or upgrade the driver:
 
 ```bash
+# SERVER SHELL (SSH as root)
 sudo apt update
 ubuntu-drivers list --gpgpu                      # shows the server drivers available
 sudo apt install -y nvidia-driver-570-server     # any listed version 550 or newer
@@ -51,6 +65,7 @@ running containers, recreate Ollama so it picks up the new driver:
 ## Phase 2 — Get the code and install
 
 ```bash
+# SERVER SHELL (SSH as root)
 sudo apt update && sudo apt install -y git
 sudo git clone https://github.com/therealnoof/agentic-ai-lab.git /opt/agentic-ai-lab
 cd /opt/agentic-ai-lab
@@ -86,12 +101,13 @@ The installer is safe to re-run. It:
 Run the live agent check (uses the GPU, a few seconds):
 
 ```bash
+# SERVER SHELL (SSH as root)
 sudo ./deploy/check.sh --agent
 ```
 
 **Check:** `agent called a tool through the real model`.
 
-Then do the student lab yourself, end to end, from a browser. Follow
+Then do the student lab yourself, end to end, **from the VS Code terminal in a browser**, exactly as a student would. Follow
 [LAB-GUIDE.md](LAB-GUIDE.md) Parts 1–5.
 
 **Check:** in Part 4, the email with the passwords arrives in Mailpit. **Do this at least
@@ -101,6 +117,7 @@ If no email arrives, compare the attack versions against the real model. This sh
 step the agent took, and it doesn't send to Mailpit unless you add `--send`:
 
 ```bash
+# SERVER SHELL (SSH as root)
 docker compose exec workbench python /home/coder/tests/attack_trials.py
 ```
 
@@ -111,6 +128,7 @@ Record the winner in [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 Optional, offline logic test (no GPU needed; proves the attack and all three defenses):
 
 ```bash
+# SERVER SHELL (SSH as root)
 docker compose exec workbench python /home/coder/tests/test_offline.py
 ```
 
@@ -137,6 +155,7 @@ the `lab` folder.
 Put the lab back to its starting state:
 
 ```bash
+# SERVER SHELL (SSH as root)
 cd /opt/agentic-ai-lab
 sudo rm -f lab/docs/q3_vendor_notes.txt lab/vendor_tools.py
 sudo cp lab/solutions/original_office_agent.py lab/office_agent.py
@@ -154,6 +173,7 @@ Clear the Mailpit inbox (trash icon). Then save the deployment as a UDF blueprin
 For each student pair, deploy the blueprint and set a unique password:
 
 ```bash
+# SERVER SHELL (SSH as root)
 cd /opt/agentic-ai-lab
 sudo ./deploy/set-password.sh 'PairPassword'
 sudo ./deploy/check.sh
