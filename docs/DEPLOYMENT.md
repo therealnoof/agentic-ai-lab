@@ -61,7 +61,7 @@ The installer is safe to re-run. It:
 | Check | What it proves |
 | --- | --- |
 | Three containers running | Compose stack is up |
-| Ollama sees the GPU (CUDA) | The model runs on the T4, not the CPU |
+| Model runs on the GPU | `ollama ps` reports 100% GPU after loading the model |
 | Model downloaded | `qwen3:8b` is in the Ollama volume |
 | LangGraph installed | Workbench image built correctly |
 | Workbench reaches Ollama and Mailpit | Internal Docker network works |
@@ -154,7 +154,7 @@ model. In `office_agent.py`, replace the `ChatOllama(...)` block with
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| Agent answers take minutes | Model running on CPU | `docker compose logs ollama | grep -i cuda`; rerun `nvidia-ctk runtime configure --runtime=docker` and restart Docker |
+| Agent answers take minutes, or `ollama ps` shows CPU | Ollama container can't see the T4 | Test Docker GPU access: `sudo docker run --rm --gpus all ubuntu nvidia-smi`. If that fails: `sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker`. Then `sudo docker compose up -d --force-recreate ollama` |
 | `Connection refused` to ollama | Ollama still starting | Wait 20 s; `docker compose ps` |
 | Agent ignores its tools or forgets instructions | Context too small | Confirm `OLLAMA_CONTEXT_LENGTH=32768` in compose and `num_ctx=32768` in the code |
 | Students can't save files | `lab/` owned by root | `sudo chown -R 1000:1000 lab` |

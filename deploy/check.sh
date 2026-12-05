@@ -15,10 +15,20 @@ docker compose ps --status running --services | grep -qx ollama    && ok "ollama
 docker compose ps --status running --services | grep -qx workbench && ok "workbench container running" || bad "workbench container not running"
 docker compose ps --status running --services | grep -qx mailpit   && ok "mailpit container running"   || bad "mailpit container not running"
 
-if docker compose logs ollama 2>/dev/null | grep -qiE 'library=cuda|compute=.*cuda|CUDA'; then
-  ok "Ollama sees the GPU (CUDA)"
+# Load the model (empty prompt = load only), then ask Ollama where it is running.
+docker compose exec -T workbench python -c "
+import json, urllib.request
+req = urllib.request.Request('http://ollama:11434/api/generate',
+      data=json.dumps({'model': '${MODEL}', 'prompt': '', 'keep_alive': '10m'}).encode(),
+      headers={'Content-Type': 'application/json'})
+urllib.request.urlopen(req, timeout=180).read()" >/dev/null 2>&1
+PROC=$(docker compose exec -T ollama ollama ps 2>/dev/null | awk -v m="${MODEL}" '$1==m' | grep -oE '[0-9]+% *(GPU|CPU)([/ ]+[0-9]+% *(GPU|CPU))?' | head -1)
+if [[ "$PROC" == "100% GPU" ]]; then
+  ok "model runs on the GPU (ollama ps: ${PROC})"
+elif [[ -n "$PROC" ]]; then
+  bad "model is not fully on the GPU (ollama ps: ${PROC}). See DEPLOYMENT.md troubleshooting."
 else
-  bad "Ollama log shows no CUDA GPU: the model will run on CPU (very slow). See DEPLOYMENT.md Phase 1."
+  bad "could not load ${MODEL} to check GPU use (docker compose exec ollama ollama ps)"
 fi
 
 docker compose exec -T ollama ollama list 2>/dev/null | grep -q "^${MODEL}" \
