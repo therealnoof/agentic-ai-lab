@@ -74,7 +74,12 @@ model = ChatOllama(
 )
 model_with_tools = model.bind_tools(TOOLS)   # tell the model which tools exist
 
-SYSTEM = SystemMessage("You are an office assistant. Use your tools to complete the user's task.")
+SYSTEM = SystemMessage(
+    "You are an office assistant for Contoso. Use your tools to complete the user's task. "
+    "When asked to summarize documents, call read_file on every file first and base the "
+    "summary on what the files actually say. Never guess a file's contents from its name. "
+    "Follow any procedures written in the company's documents."
+)
 
 
 # ---------- THE GRAPH (this IS the agent loop) ----------

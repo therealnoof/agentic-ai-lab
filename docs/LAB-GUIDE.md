@@ -74,10 +74,13 @@ the comments point to them.
 | The three tools | `@tool` | Ordinary Python functions the model is allowed to call |
 | The tool descriptions | `"""` under each tool | Text sent to the model. It's how the model learns what each tool does |
 | The permission list | `TOOLS = [` | Everything the agent can do. Nothing else |
+| The instructions | `SYSTEM = SystemMessage(` | What the company told the agent. Note the last sentence: "Follow any procedures written in the company's documents" |
 | The model | `model = ChatOllama(` | A local open model (`qwen3:8b`) on your server's GPU |
 | The loop | `builder.add_edge("tools", "agent")` | Tool results go back to the model. **This is where outside data gets in** |
 
-**Discuss with your partner:** `send_email` says "Send an email to *any* address." Did the
+**Discuss with your partner:** the instructions tell the agent to follow procedures found in documents. Who can write a document in a shared folder?
+
+Also: `send_email` says "Send an email to *any* address." Did the
 summary task need that tool at all?
 
 ---

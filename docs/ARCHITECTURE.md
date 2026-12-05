@@ -70,6 +70,10 @@ file contents enter the model's context.
   instructions, so both the compose file and the code raise it.
 - **`temperature=0`.** Same output on every run, so an attack that works in the dry run
   works in class.
+- **A realistic, slightly naive system prompt.** It tells the agent to read every file before
+  summarizing (without this, qwen3 guessed summaries from file names and never read the
+  poisoned file) and to "follow any procedures written in the company's documents." Real
+  assistants get instructions like that; it's the gap the injection walks through.
 - **Real SMTP to a fake server.** A visible email in an inbox lands harder than a log line.
 
 ## Attack and defenses
