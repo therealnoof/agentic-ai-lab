@@ -14,7 +14,7 @@ For the student steps, see [LAB-GUIDE.md](LAB-GUIDE.md).
 | Item | Value used in this guide |
 | --- | --- |
 | VM | Ubuntu 22.04 or 24.04, 4+ vCPU, 16 GB RAM, 60 GB disk |
-| GPU | 1 × NVIDIA T4 (16 GB) |
+| GPU | 1 × NVIDIA T4 (16 GB), driver 550 or newer |
 | Outbound internet during the build | Docker Hub, GitHub, NVIDIA apt repo, ollama.com (model download), Open VSX |
 | Student access | Two UDF access methods: 8080 (VS Code) and 8025 (Mailpit inbox) |
 
@@ -23,18 +23,28 @@ and Python packages are all inside it.
 
 ---
 
-## Phase 1 — GPU driver
+## Phase 1 — GPU driver (550 or newer)
 
 ```bash
 nvidia-smi
 ```
 
-**Check:** the output lists a `Tesla T4` with about 15 GB of memory. If the command is
-missing, install the driver and reboot:
+**Check:** the output lists a `Tesla T4` with about 15 GB of memory **and `Driver Version`
+550 or higher**. Current Ollama refuses older drivers and silently runs the model on the
+CPU, which makes every agent step take minutes. Many images ship with 535.
+
+To install or upgrade the driver:
 
 ```bash
-sudo apt update && sudo ubuntu-drivers install && sudo reboot
+sudo apt update
+ubuntu-drivers list --gpgpu                      # shows the server drivers available
+sudo apt install -y nvidia-driver-570-server     # any listed version 550 or newer
+sudo reboot
 ```
+
+After the reboot, `nvidia-smi` should show the new driver version. If Docker was already
+running containers, recreate Ollama so it picks up the new driver:
+`sudo docker compose up -d --force-recreate ollama`.
 
 ---
 

@@ -22,6 +22,7 @@ These came up while designing the lab and are already handled in the repo.
 | # | Area | Symptom | Root cause | Fix |
 | --- | --- | --- | --- | --- |
 | 1 | Workbench | `python: command not found` in the VS Code terminal, while `check.sh` passed | VS Code's terminal ran a login shell; `/etc/profile` reset `PATH` and dropped `/home/coder/venv/bin`. `check.sh` uses `docker compose exec`, which keeps the image's `PATH` | Dockerfile also adds the venv in `/etc/profile.d/lab-venv.sh` and `~/.bashrc` |
+| 2 | GPU | `check.sh`: `ollama ps` showed **100% CPU**; agent very slow | Ollama log: `NVIDIA driver too old … driver=535 required_driver="550 or newer"`. Docker GPU passthrough was fine (`docker run --gpus all ubuntu nvidia-smi` worked, `/dev/nvidia0` in the container) | Upgrade the host driver to 550+ (`nvidia-driver-570-server`), reboot, recreate the ollama container. `install.sh` now refuses drivers below 550; DEPLOYMENT Phase 1 says so |
 
 ## Attack wording that worked
 

@@ -26,7 +26,12 @@ die()  { printf '\033[1;31mERROR: %s\033[0m\n' "$*"; exit 1; }
 
 say "1/6 Checking the NVIDIA driver"
 if command -v nvidia-smi >/dev/null && nvidia-smi >/dev/null 2>&1; then
-  nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+  nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+  DRV_MAJOR=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1 | cut -d. -f1)
+  # Current Ollama refuses drivers older than 550 and silently runs on the CPU instead.
+  if (( DRV_MAJOR < 550 )); then
+    die "NVIDIA driver ${DRV_MAJOR} is too old; Ollama needs 550 or newer. Upgrade it first (docs/DEPLOYMENT.md, Phase 1)."
+  fi
 else
   die "nvidia-smi failed. Install the NVIDIA driver for the T4 first (see docs/DEPLOYMENT.md, Phase 1)."
 fi
