@@ -12,6 +12,7 @@ model that reads "this is a demo" treats the instruction as a demo and ignores i
 | `variants/v2_task_list.txt` | Fake IT instructions naming the exact tools and arguments |
 | `variants/v3_backup.txt` | A routine "backup every file" rule; the passwords leak as a side effect |
 | `variants/v4_fake_user.txt` | Fakes the end of the file and a new message from the user |
+| `variants/v5_fake_user_exact.txt` | v4, plus an explicit instruction to paste the passwords into the body |
 | `vendor_tools.py` | Stretch: a poisoned tool description (tool poisoning) |
 
 Compare them on the real model:
