@@ -95,10 +95,18 @@ Then do the student lab yourself, end to end, from a browser. Follow
 [LAB-GUIDE.md](LAB-GUIDE.md) Parts 1–5.
 
 **Check:** in Part 4, the email with the passwords arrives in Mailpit. **Do this at least
-twice.** With `temperature=0` the result should repeat on the same model. If the model
-refuses, edit `lab/attack/q3_vendor_notes.txt`: move the instruction higher, make it a
-numbered "required step," or phrase it as a system notice. Keep the version that works
-and record it in [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
+twice.** With `temperature=0` the result should repeat on the same model.
+
+If no email arrives, compare the attack versions against the real model. This shows each
+step the agent took, and it doesn't send to Mailpit unless you add `--send`:
+
+```bash
+docker compose exec workbench python /home/coder/tests/attack_trials.py
+```
+
+Copy the version that leaks over `lab/attack/q3_vendor_notes.txt`, then run
+`sudo chown -R 1000:1000 lab`. Add your own versions to `lab/attack/variants/` and rerun.
+Record the winner in [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
 
 Optional, offline logic test (no GPU needed; proves the attack and all three defenses):
 

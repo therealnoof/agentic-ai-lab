@@ -50,3 +50,5 @@ Then add UDF access methods for ports 8080 and 8025 and follow the Lab Guide onc
 | `deploy/set-password.sh` | Unique student password per cloned server |
 | `tests/test_offline.py` | Proves the attack and all three defenses with a fake model, no GPU |
 | `tests/smoke_agent.py` | Live check that the real model calls a tool |
+| `tests/attack_trials.py` | Runs each poisoned-file version against the real model and reports which ones leak |
+| `lab/attack/variants/` | Alternative poisoned-file wordings to tune the attack |
