@@ -13,7 +13,14 @@ RUN python3 -m venv /home/coder/venv \
     && /home/coder/venv/bin/pip install --no-cache-dir -r /home/coder/requirements.txt
 
 # Every VS Code terminal uses the lab's Python first.
+# ENV covers "docker compose exec". VS Code terminals can start a login shell, and
+# /etc/profile resets PATH, so the venv is also added in profile.d and .bashrc.
 ENV PATH="/home/coder/venv/bin:$PATH"
+USER root
+RUN echo 'export PATH="/home/coder/venv/bin:$PATH"' > /etc/profile.d/lab-venv.sh \
+    && echo 'export PATH="/home/coder/venv/bin:$PATH"' >> /home/coder/.bashrc \
+    && chown coder:coder /home/coder/.bashrc
+USER coder
 
 # Python extension for syntax colouring (Open VSX). Ignore failures offline.
 RUN code-server --install-extension ms-python.python || true

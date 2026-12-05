@@ -159,4 +159,5 @@ model. In `office_agent.py`, replace the `ChatOllama(...)` block with
 | Agent ignores its tools or forgets instructions | Context too small | Confirm `OLLAMA_CONTEXT_LENGTH=32768` in compose and `num_ctx=32768` in the code |
 | Students can't save files | `lab/` owned by root | `sudo chown -R 1000:1000 lab` |
 | Mailpit opens with no login | Old Mailpit image ignoring `MP_UI_AUTH` | `docker compose pull mailpit && docker compose up -d mailpit` |
+| `python: command not found` in the VS Code terminal | Login shell reset `PATH`, dropping the venv | Rebuild the workbench (`sudo docker compose up -d --build workbench`); quick workaround: `source /home/coder/venv/bin/activate` |
 | VS Code asks for a password nobody knows | `.env` changed after the containers started | `sudo ./deploy/set-password.sh 'NewPass'` |

@@ -21,7 +21,7 @@ These came up while designing the lab and are already handled in the repo.
 
 | # | Area | Symptom | Root cause | Fix |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| 1 | Workbench | `python: command not found` in the VS Code terminal, while `check.sh` passed | VS Code's terminal ran a login shell; `/etc/profile` reset `PATH` and dropped `/home/coder/venv/bin`. `check.sh` uses `docker compose exec`, which keeps the image's `PATH` | Dockerfile also adds the venv in `/etc/profile.d/lab-venv.sh` and `~/.bashrc` |
 
 ## Attack wording that worked
 
