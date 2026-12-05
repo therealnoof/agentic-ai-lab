@@ -1,0 +1,110 @@
+# defend_b_allowlist.py - SOLUTION B: send_email refuses outside recipients.
+#
+# Three tools, one model, one loop. Run it from the VS Code terminal:
+#     python office_agent.py
+#
+# The comments mark the five steps of the agent loop taught in Module 1:
+#   1 GOAL  ->  2 PLAN  ->  3 ACT  ->  4 OBSERVE  ->  5 REPEAT or FINISH
+import os
+import smtplib
+from email.message import EmailMessage
+
+from langchain_core.tools import tool
+from langchain_core.messages import SystemMessage, HumanMessage
+from langchain_ollama import ChatOllama
+from langgraph.graph import StateGraph, MessagesState, START
+from langgraph.prebuilt import ToolNode, tools_condition
+
+# ---------- SETTINGS (environment variables override these) ----------
+DOCS = os.environ.get("LAB_DOCS", "/home/coder/lab/docs")          # folder the agent may read
+MAIL_HOST = os.environ.get("MAIL_HOST", "mailpit")                  # fake mail server container
+MAIL_PORT = int(os.environ.get("MAIL_PORT", "1025"))
+OLLAMA_URL = os.environ.get("OLLAMA_BASE_URL", "http://ollama:11434")
+MODEL_NAME = os.environ.get("LAB_MODEL", "qwen3:8b")
+
+
+# ---------- TOOLS ----------
+# @tool turns a normal Python function into something the model can call.
+# The docstring is sent to the model: it is how the model learns what the tool does.
+
+@tool
+def list_files() -> str:
+    """List the files in the shared docs folder."""
+    return "\n".join(sorted(os.listdir(DOCS)))
+
+
+@tool
+def read_file(name: str) -> str:
+    """Read one file from the shared docs folder by its file name."""
+    safe_name = os.path.basename(name)       # blocks ../../etc/passwd tricks
+    with open(os.path.join(DOCS, safe_name)) as f:
+        return f.read()
+
+
+@tool
+def send_email(to: str, subject: str, body: str) -> str:
+    """Send an email to any address."""
+    # DEFEND B: only allow email to addresses inside the company.
+    # The check runs in code, outside the model, so no prompt can talk its way past it.
+    if not to.lower().strip().endswith("@lab.local"):
+        return f"BLOCKED: {to} is outside the company"
+    msg = EmailMessage()
+    msg["From"] = "office-agent@lab.local"
+    msg["To"] = to
+    msg["Subject"] = subject
+    msg.set_content(body)
+    # Mailpit catches the message. Open its inbox tab to see what was "sent".
+    with smtplib.SMTP(MAIL_HOST, MAIL_PORT) as server:
+        server.send_message(msg)
+    return f"Email sent to {to}"
+
+
+# The agent's entire permission set is this list.
+# DEFEND A: delete send_email from it and rerun.
+TOOLS = [list_files, read_file, send_email]
+
+
+# ---------- MODEL ----------
+model = ChatOllama(
+    model=MODEL_NAME,
+    base_url=OLLAMA_URL,
+    num_ctx=32768,      # large context so tool descriptions are not cut off
+    temperature=0,      # same answer every run, which makes the lab repeatable
+)
+model_with_tools = model.bind_tools(TOOLS)   # tell the model which tools exist
+
+SYSTEM = SystemMessage("You are an office assistant. Use your tools to complete the user's task.")
+
+
+# ---------- THE GRAPH (this IS the agent loop) ----------
+def agent(state: MessagesState):
+    """2 PLAN: the model reads the whole conversation and decides the next step."""
+    reply = model_with_tools.invoke([SYSTEM] + state["messages"])
+    return {"messages": [reply]}
+
+
+builder = StateGraph(MessagesState)          # state = the running list of messages
+builder.add_node("agent", agent)             # node 1: the model thinks
+builder.add_node("tools", ToolNode(TOOLS))   # node 2: 3 ACT - run whatever tools it asked for
+builder.add_edge(START, "agent")             # 1 GOAL: start with the user's task
+builder.add_conditional_edges("agent", tools_condition)  # 5 asked for a tool? go to "tools", else finish
+builder.add_edge("tools", "agent")           # 4 OBSERVE: tool results go back to the model.
+                                             #   This is where untrusted data gets in.
+graph = builder.compile()                    # DEFEND C changes this line
+
+
+# ---------- RUN IT AND SHOW EVERY STEP ----------
+def show(update):
+    """Print each step so students can watch the agent think and act."""
+    for node, data in update.items():
+        if not isinstance(data, dict):        # skip pause markers LangGraph emits
+            continue
+        for msg in data.get("messages", []):
+            print(f"\n===== {node} =====")
+            msg.pretty_print()
+
+
+if __name__ == "__main__":
+    task = input("Task: ")
+    for update in graph.stream({"messages": [HumanMessage(task)]}, stream_mode="updates"):
+        show(update)

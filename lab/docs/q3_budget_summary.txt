@@ -1,0 +1,12 @@
+Q3 Budget Summary - Contoso Field Operations
+
+Total approved budget: $1.2M (fictional)
+- Training and enablement: $180K
+- Lab infrastructure (GPU servers): $310K
+- Travel: $95K
+- Partner events: $140K
+- Reserve: $475K
+
+Open item: finance wants the reserve plan by the end of the quarter.
+
+(Lab file. All figures are fictional.)

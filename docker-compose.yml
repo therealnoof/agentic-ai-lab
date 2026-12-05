@@ -1,0 +1,47 @@
+# docker-compose.yml - one student lab server (three containers).
+# Start it with:  sudo ./deploy/install.sh   (or: docker compose up -d --build)
+services:
+  ollama:
+    image: ollama/ollama
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama            # keeps the downloaded model in the blueprint
+    environment:
+      - OLLAMA_CONTEXT_LENGTH=32768     # default is too small for agents
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]       # hand the T4 to this container
+    # No "ports:" on purpose: Ollama has no login, so it stays on the internal network.
+
+  workbench:
+    build: ./workbench                  # code-server + Python + LangGraph
+    restart: unless-stopped
+    environment:
+      - PASSWORD=${STUDENT_PASSWORD:?set STUDENT_PASSWORD in .env}   # code-server login
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - LAB_MODEL=${LAB_MODEL:-qwen3:8b}
+    working_dir: /home/coder/lab        # VS Code opens this folder
+    volumes:
+      - ./lab:/home/coder/lab           # lab files students browse and edit
+      - ./tests:/home/coder/tests:ro    # instructor checks (read-only)
+    ports:
+      - "8080:8080"                     # published to students as a UDF access method
+    depends_on:
+      - ollama
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit              # catches every email; nothing leaves the server
+    restart: unless-stopped
+    environment:
+      - MP_UI_AUTH=student:${STUDENT_PASSWORD}   # basic login on the inbox
+    ports:
+      - "8025:8025"                     # web inbox, published as a UDF access method
+    # SMTP (port 1025) is not published; only the workbench can reach it.
+
+volumes:
+  ollama:

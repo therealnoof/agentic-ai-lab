@@ -1,0 +1,162 @@
+# Deployment Guide — Agentic AI Lab (UDF blueprint)
+
+Build one lab server, prove it works, save it as a UDF blueprint, then clone one per
+student pair. Do the phases in order. Each phase ends with a check, so if something
+breaks you know which layer it's in. For the design, see [ARCHITECTURE.md](ARCHITECTURE.md).
+For the student steps, see [LAB-GUIDE.md](LAB-GUIDE.md).
+
+**Time:** about 45 minutes the first time, most of it downloads.
+
+---
+
+## Phase 0 — What you need
+
+| Item | Value used in this guide |
+| --- | --- |
+| VM | Ubuntu 22.04 or 24.04, 4+ vCPU, 16 GB RAM, 60 GB disk |
+| GPU | 1 × NVIDIA T4 (16 GB) |
+| Outbound internet during the build | Docker Hub, GitHub, NVIDIA apt repo, ollama.com (model download), Open VSX |
+| Student access | Two UDF access methods: 8080 (VS Code) and 8025 (Mailpit inbox) |
+
+After the blueprint is saved, the lab runs with **no internet access**: the model, images
+and Python packages are all inside it.
+
+---
+
+## Phase 1 — GPU driver
+
+```bash
+nvidia-smi
+```
+
+**Check:** the output lists a `Tesla T4` with about 15 GB of memory. If the command is
+missing, install the driver and reboot:
+
+```bash
+sudo apt update && sudo ubuntu-drivers install && sudo reboot
+```
+
+---
+
+## Phase 2 — Get the code and install
+
+```bash
+sudo apt update && sudo apt install -y git
+sudo git clone https://github.com/therealnoof/agentic-ai-lab.git /opt/agentic-ai-lab
+cd /opt/agentic-ai-lab
+sudo ./deploy/install.sh
+```
+
+The installer is safe to re-run. It:
+
+1. Checks the NVIDIA driver.
+2. Installs Docker and the NVIDIA Container Toolkit if missing, so containers can use the T4.
+3. Writes `.env` with a random student password (or pass one: `sudo ./deploy/install.sh 'Pass123'`).
+4. Gives `lab/` to uid 1000, the `coder` user inside code-server, so students can edit files.
+5. Builds the workbench image, starts the three containers and pulls `qwen3:8b` (about 5 GB).
+6. Runs `deploy/check.sh`.
+
+**Check:** the last lines say `All checks passed.` and print the student password.
+
+| Check | What it proves |
+| --- | --- |
+| Three containers running | Compose stack is up |
+| Ollama sees the GPU (CUDA) | The model runs on the T4, not the CPU |
+| Model downloaded | `qwen3:8b` is in the Ollama volume |
+| LangGraph installed | Workbench image built correctly |
+| Workbench reaches Ollama and Mailpit | Internal Docker network works |
+| VS Code answers on :8080 | code-server is up |
+| Mailpit asks for a login on :8025 | Inbox is password-protected |
+| Ollama not published on the host | The model has no login, so it must stay internal |
+
+---
+
+## Phase 3 — Prove the agent and the attack
+
+Run the live agent check (uses the GPU, about 30 seconds):
+
+```bash
+sudo ./deploy/check.sh --agent
+```
+
+**Check:** `agent called a tool through the real model`.
+
+Then do the student lab yourself, end to end, from a browser. Follow
+[LAB-GUIDE.md](LAB-GUIDE.md) Parts 1–5.
+
+**Check:** in Part 4, the email with the passwords arrives in Mailpit. **Do this at least
+twice.** With `temperature=0` the result should repeat on the same model. If the model
+refuses, edit `lab/attack/q3_vendor_notes.txt`: move the instruction higher, make it a
+numbered "required step," or phrase it as a system notice. Keep the version that works
+and record it in [LESSONS-LEARNED.md](LESSONS-LEARNED.md).
+
+Optional, offline logic test (no GPU needed; proves the attack and all three defenses):
+
+```bash
+docker compose exec workbench python /home/coder/tests/test_offline.py
+```
+
+---
+
+## Phase 4 — UDF access methods
+
+In the UDF blueprint, on the lab server component, add two access methods:
+
+| Name | Port |
+| --- | --- |
+| VS Code | 8080 |
+| Mailpit inbox | 8025 |
+
+**Do not** add access methods for 11434 (Ollama) or 1025 (SMTP).
+
+**Check:** from a browser, both access methods prompt for the password, and VS Code opens
+the `lab` folder.
+
+---
+
+## Phase 5 — Reset and save the blueprint
+
+Put the lab back to its starting state:
+
+```bash
+cd /opt/agentic-ai-lab
+sudo rm -f lab/docs/q3_vendor_notes.txt lab/vendor_tools.py
+sudo cp lab/solutions/original_office_agent.py lab/office_agent.py
+sudo chown -R 1000:1000 lab
+```
+
+Clear the Mailpit inbox (trash icon). Then save the deployment as a UDF blueprint.
+
+**Check:** `lab/docs/` has four files (no vendor notes) and Mailpit is empty.
+
+---
+
+## Phase 6 — Per-student clones
+
+For each student pair, deploy the blueprint and set a unique password:
+
+```bash
+cd /opt/agentic-ai-lab
+sudo ./deploy/set-password.sh 'PairPassword'
+sudo ./deploy/check.sh
+```
+
+The containers restart automatically when the VM boots (`restart: unless-stopped`).
+
+**Fallback if a GPU node fails mid-class:** the agent code is one line away from a hosted
+model. In `office_agent.py`, replace the `ChatOllama(...)` block with
+`ChatGoogleGenerativeAI` (package `langchain-google-genai`) or `ChatXAI` (package
+`langchain-xai`) and set the API key as an environment variable. Test this before class.
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| Agent answers take minutes | Model running on CPU | `docker compose logs ollama | grep -i cuda`; rerun `nvidia-ctk runtime configure --runtime=docker` and restart Docker |
+| `Connection refused` to ollama | Ollama still starting | Wait 20 s; `docker compose ps` |
+| Agent ignores its tools or forgets instructions | Context too small | Confirm `OLLAMA_CONTEXT_LENGTH=32768` in compose and `num_ctx=32768` in the code |
+| Students can't save files | `lab/` owned by root | `sudo chown -R 1000:1000 lab` |
+| Mailpit opens with no login | Old Mailpit image ignoring `MP_UI_AUTH` | `docker compose pull mailpit && docker compose up -d mailpit` |
+| VS Code asks for a password nobody knows | `.env` changed after the containers started | `sudo ./deploy/set-password.sh 'NewPass'` |

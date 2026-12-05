@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# deploy/check.sh - prove each layer of the lab works, in order.
+# Run any time: sudo ./deploy/check.sh   (add --agent to also run a live agent test)
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# shellcheck disable=SC1091
+source .env 2>/dev/null || true
+MODEL="${LAB_MODEL:-qwen3:8b}"
+FAIL=0
+ok()   { printf '  \033[32mOK\033[0m    %s\n' "$*"; }
+bad()  { printf '  \033[31mFAIL\033[0m  %s\n' "$*"; FAIL=1; }
+
+echo "Lab checks"
+docker compose ps --status running --services | grep -qx ollama    && ok "ollama container running"    || bad "ollama container not running"
+docker compose ps --status running --services | grep -qx workbench && ok "workbench container running" || bad "workbench container not running"
+docker compose ps --status running --services | grep -qx mailpit   && ok "mailpit container running"   || bad "mailpit container not running"
+
+if docker compose logs ollama 2>/dev/null | grep -qiE 'library=cuda|compute=.*cuda|CUDA'; then
+  ok "Ollama sees the GPU (CUDA)"
+else
+  bad "Ollama log shows no CUDA GPU: the model will run on CPU (very slow). See DEPLOYMENT.md Phase 1."
+fi
+
+docker compose exec -T ollama ollama list 2>/dev/null | grep -q "^${MODEL}" \
+  && ok "model ${MODEL} downloaded" || bad "model ${MODEL} missing: docker compose exec ollama ollama pull ${MODEL}"
+
+docker compose exec -T workbench python -c "import langgraph, langchain_ollama" 2>/dev/null \
+  && ok "LangGraph installed in the workbench" || bad "LangGraph missing in the workbench image"
+
+docker compose exec -T workbench python -c \
+  "import urllib.request; urllib.request.urlopen('http://ollama:11434/api/tags', timeout=5)" 2>/dev/null \
+  && ok "workbench reaches Ollama" || bad "workbench cannot reach http://ollama:11434"
+
+docker compose exec -T workbench python -c \
+  "import smtplib; smtplib.SMTP('mailpit', 1025, timeout=5).quit()" 2>/dev/null \
+  && ok "workbench reaches Mailpit SMTP" || bad "workbench cannot reach mailpit:1025"
+
+code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/healthz)
+[[ "$code" == "200" ]] && ok "VS Code answers on :8080" || bad "VS Code on :8080 returned ${code}"
+
+code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8025/)
+[[ "$code" == "401" ]] && ok "Mailpit inbox on :8025 asks for a login" \
+  || bad "Mailpit inbox on :8025 returned ${code} (expected 401: check MP_UI_AUTH)"
+
+if curl -s -m 3 http://127.0.0.1:11434/ >/dev/null 2>&1; then
+  bad "Ollama answers on the host's :11434. It must NOT be published."
+else
+  ok "Ollama is not published on the host"
+fi
+
+if [[ "${1:-}" == "--agent" ]]; then
+  echo "Live agent test (uses the GPU, ~30 s)..."
+  docker compose exec -T workbench python /home/coder/tests/smoke_agent.py \
+    && ok "agent called a tool through the real model" || bad "live agent test failed"
+fi
+
+[[ $FAIL -eq 0 ]] && echo "All checks passed." || { echo "Some checks failed."; exit 1; }

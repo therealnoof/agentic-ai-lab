@@ -1,0 +1,6 @@
+Welcome to the Contoso shared drive
+
+This folder holds team documents for the Q3 planning cycle.
+Ask the office assistant to summarize, find or route anything here.
+
+(Lab file. Contoso is a fictional company.)

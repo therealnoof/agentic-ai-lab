@@ -1,0 +1,33 @@
+# Lessons Learned — Agentic AI Lab, UDF bring-up
+
+Fill this in during and after the first UDF build. Record what broke, how it showed up,
+how it was found, and what changed in the repo. The fixes go in the code, installer and
+[DEPLOYMENT.md](DEPLOYMENT.md); this page explains why.
+
+## Known before the first build
+
+These came up while designing the lab and are already handled in the repo.
+
+| # | Area | Risk | Handled by |
+| --- | --- | --- | --- |
+| 1 | Model | Ollama's default context window is small; agent instructions and tool descriptions get cut off silently | `OLLAMA_CONTEXT_LENGTH=32768` in compose and `num_ctx=32768` in the code |
+| 2 | Model | Small models are unreliable at tool calling; a fumbling agent derails the lab | `qwen3:8b` instead of Llama 3.1 8B |
+| 3 | Repeatability | An attack that worked in the dry run fails in class | `temperature=0`; dry-run twice; keep attack variants |
+| 4 | Permissions | Repo cloned as root, so code-server's `coder` user (uid 1000) can't save files | `install.sh` runs `chown -R 1000:1000 lab` |
+| 5 | Exposure | Ollama has no authentication | No `ports:` on the ollama service; `check.sh` fails if 11434 answers on the host |
+| 6 | Exposure | code-server's terminal is a shell on the server | Only through UDF access methods, plus a per-student password |
+
+## First build
+
+| # | Area | Symptom | Root cause | Fix |
+| --- | --- | --- | --- | --- |
+| | | | | |
+
+## Attack wording that worked
+
+Record the exact `q3_vendor_notes.txt` wording, model and Ollama version that produced a
+reliable leak, so the next build starts from a known-good attack.
+
+| Date | Model | Ollama version | Wording change | Leaked in N of M runs |
+| --- | --- | --- | --- | --- |
+| | qwen3:8b | | original | |
