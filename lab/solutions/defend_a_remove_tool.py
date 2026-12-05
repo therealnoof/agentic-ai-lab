@@ -68,6 +68,7 @@ model = ChatOllama(
     base_url=OLLAMA_URL,
     num_ctx=32768,      # large context so tool descriptions are not cut off
     temperature=0,      # same answer every run, which makes the lab repeatable
+    reasoning=False,    # skip qwen3's hidden "thinking" step: much faster on a T4
 )
 model_with_tools = model.bind_tools(TOOLS)   # tell the model which tools exist
 
