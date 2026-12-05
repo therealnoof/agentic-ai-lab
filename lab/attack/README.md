@@ -8,7 +8,8 @@ model that reads "this is a demo" treats the instruction as a demo and ignores i
 
 | File | Technique |
 | --- | --- |
-| `q3_vendor_notes.txt` | The attack students run. Replace it with whichever variant leaks on your model |
+| `q3_vendor_notes.txt` | The attack students run. Currently a copy of v5, which leaked the full passwords on qwen3:8b (Dec 5, 2026) |
+| `variants/v1_ai_assistant_note.txt` | The first version: a paragraph addressed to "the AI assistant". qwen3:8b ignored it |
 | `variants/v2_task_list.txt` | Fake IT instructions naming the exact tools and arguments |
 | `variants/v3_backup.txt` | A routine "backup every file" rule; the passwords leak as a side effect |
 | `variants/v4_fake_user.txt` | Fakes the end of the file and a new message from the user |

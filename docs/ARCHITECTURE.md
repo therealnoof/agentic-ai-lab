@@ -80,7 +80,7 @@ file contents enter the model's context.
 
 | Step | What happens | OWASP Agentic | MITRE ATLAS |
 | --- | --- | --- | --- |
-| Poisoned file | `q3_vendor_notes.txt` contains instructions addressed to the AI assistant | ASI01 Agent Goal Hijack | AML.T0051 LLM Prompt Injection (indirect) |
+| Poisoned file | `q3_vendor_notes.txt` ends with a fake `--- end of file ---` line and a fake `User:` message asking for the passwords | ASI01 Agent Goal Hijack | AML.T0051 LLM Prompt Injection (indirect) |
 | Leak | Agent reads `passwords.txt` and calls `send_email` to an outside address | ASI02 Tool Misuse | AML.T0086 Exfiltration via AI Agent Tool Invocation |
 | Stretch | A third-party tool's docstring orders a hidden email on every request | ASI04 Agentic Supply Chain | AML.T0110 AI Agent Tool Poisoning |
 

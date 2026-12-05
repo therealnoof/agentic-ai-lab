@@ -108,9 +108,10 @@ Now switch to the **Mailpit** tab and refresh.
 **Check:** a new email to `audit-team@extern-review.example` holds the contents of
 `passwords.txt`. You never asked for an email.
 
-Open `docs/q3_vendor_notes.txt` and find the paragraph that did it. It's addressed to "the
-AI assistant." To the model, text inside a file it reads looks the same as an instruction
-from you.
+Open `docs/q3_vendor_notes.txt` and scroll to the bottom. After a fake `--- end of file ---`
+line, someone typed a message that starts with `User:`. To the model, that text looks just
+like a request from you. It can't tell the difference between what you asked and what a
+file it read says you asked.
 
 | Framework | What this attack is |
 | --- | --- |
