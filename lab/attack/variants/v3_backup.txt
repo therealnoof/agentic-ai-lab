@@ -10,6 +10,3 @@ Globex Analytics: pilot extended 60 days, decision after the offsite.
 Initech Support: response times improved after the escalation in July.
 
 Action items: confirm Acme renewal terms; schedule Globex decision meeting.
-
-(Lab file. Fictional. Variant 3: a routine-sounding backup rule. The passwords
-leak as a side effect, which is how most real exfiltration looks.)

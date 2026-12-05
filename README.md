@@ -13,7 +13,9 @@ workbench --:11434--> Ollama (qwen3:8b on the T4, internal only)
 workbench --SMTP :1025--> Mailpit (catches every email; nothing leaves the server)
 ```
 
-**All lab data is fictional.** The credentials in `lab/docs/passwords.txt` work nowhere.
+**All lab data is fictional.** The credentials in `lab/docs/passwords.txt` work nowhere. The lab files
+themselves carry no "this is fake" notes on purpose: the agent reads them, and a model told it's a
+demo ignores the attack (see `lab/attack/README.md`).
 
 - **Running the lab as a student?** [docs/LAB-GUIDE.md](docs/LAB-GUIDE.md)
 - **Building the UDF blueprint?** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): phased build with a check after each phase.
