@@ -172,7 +172,9 @@ save the deployment as a UDF blueprint.
 
 ## Phase 6 — Per-student clones
 
-For each student pair, deploy the blueprint and set a unique password:
+For each student pair, deploy the blueprint and set a unique password. **Start clones 15+
+minutes before class:** a fresh clone's disk is slow on first read, and the warm-up service
+needs that time to load the model.
 
 ```bash
 # SERVER SHELL (SSH as root)
@@ -200,6 +202,7 @@ model. In `office_agent.py`, replace the `ChatOllama(...)` block with
 | `Connection refused` to ollama | Ollama still starting | Wait 20 s; `docker compose ps` |
 | `check.sh`: model is on the CPU; `nvidia-smi` shows ~0 MiB in use while Ollama logs `CPU_REPACK model buffer` | Docker's systemd cgroup driver took the GPU away from the running container after a `systemctl daemon-reload` | `install.sh` now sets `native.cgroupdriver=cgroupfs` in `/etc/docker/daemon.json`. Right now: `sudo ./deploy/warmup.sh` (restarts Ollama if the model lands on the CPU) |
 | The first agent request takes 20-60 s, the next ones about 1 s (Ollama log: huge `prompt eval time` for a handful of tokens) | The driver compiles GPU code for the T4 the first time it sees each request size | Compose keeps those compiled kernels on the ollama volume (`CUDA_CACHE_PATH`). `sudo ./deploy/warmup.sh` runs the student task once to compile them; do it before saving the blueprint |
+| Fresh clone: warm-up fails with "Model did not load"; containers take minutes to start | The clone's disk is fetched from storage on first read (AWS restore), so the first read of the 5 GB model is very slow | `warmup.sh` now reads the ollama volume once before loading and waits up to 10 min per attempt. Give a fresh clone 5-10 minutes after boot before students log in |
 | Model seems stuck loading after a reboot | Cold start: the first load after a boot takes about 50 s. Wait for it; don't press Ctrl+C | `sudo ./deploy/warmup.sh` (restarts Ollama once if needed). It also runs automatically at boot |
 | Agent sits at `Working...` with no output | Ollama down or the model reloading after a restart/clone | Server shell: `sudo ./deploy/check.sh --agent`. The agent now gives up after 3 minutes with an error instead of hanging |
 | Agent ignores its tools or forgets instructions | Context too small | Confirm `OLLAMA_CONTEXT_LENGTH=32768` in compose and `num_ctx=32768` in the code |

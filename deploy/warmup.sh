@@ -31,31 +31,47 @@ gpu_mem_mib() {
 }
 
 load_model() {
-  # An empty prompt loads the model without generating anything; give up after 120 s.
+  # An empty prompt loads the model without generating anything; give up after 10 min.
   # (Same request check.sh uses, sent from the workbench over the internal network.)
-  timeout 120 docker compose exec -T workbench python -c "
+  timeout 600 docker compose exec -T workbench python -c "
 import json, urllib.request
 req = urllib.request.Request('http://ollama:11434/api/generate',
       data=json.dumps({'model': '${MODEL}', 'prompt': '', 'keep_alive': -1}).encode(),
       headers={'Content-Type': 'application/json'})
-urllib.request.urlopen(req, timeout=115).read()" </dev/null >/dev/null 2>&1 || return 1
+urllib.request.urlopen(req, timeout=595).read()" </dev/null >/dev/null 2>&1 || return 1
   docker compose exec -T ollama ollama ps </dev/null 2>/dev/null | grep -q "^${MODEL}" || return 1
   # A loaded qwen3:8b uses ~6 GB of GPU memory. Under 2 GB means it landed on the CPU.
   local used; used=$(gpu_mem_mib)
   if [[ -z "$used" || "$used" -lt 2000 ]]; then
     echo "Model loaded on the CPU (GPU memory in use: ${used:-?} MiB)."
-    return 1
+    return 2
   fi
   echo "GPU memory in use: ${used} MiB"
+}
+
+prewarm_disk() {
+  # On a server cloned from a saved image (UDF blueprint on AWS), the disk is fetched from
+  # storage the first time each block is read, so the first read of the 5 GB model is very
+  # slow. Read the whole ollama volume once, up front, so the load itself is fast.
+  local cid src start
+  cid=$(docker compose ps -q ollama 2>/dev/null)
+  src=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/root/.ollama"}}{{.Source}}{{end}}{{end}}' "$cid" 2>/dev/null)
+  [[ -d "$src" ]] || { echo "Could not find the ollama volume; skipping disk pre-read."; return 0; }
+  echo "Reading the model from disk once ($(du -sh "$src" 2>/dev/null | cut -f1)). On a fresh clone this can take several minutes..."
+  start=$(date +%s)
+  find "$src" -type f -exec cat {} + >/dev/null 2>&1
+  echo "Disk pre-read done in $(( $(date +%s) - start )) s."
 }
 
 echo "Waiting for the containers..."
 docker compose up -d >/dev/null 2>&1
 wait_for_ollama || { echo "Ollama did not start"; exit 1; }
+prewarm_disk
 
 for attempt in 1 2; do
   echo "Loading ${MODEL} (attempt ${attempt}). The first load after a boot takes about a minute..."
-  if load_model; then
+  load_model; rc=$?
+  if [[ $rc -eq 0 ]]; then
     docker compose exec -T ollama ollama ps </dev/null
     # Run the real student task once (no poisoned file is in docs/, so nothing is emailed).
     # The first time on a new server this compiles the T4's GPU code: it can take a few
@@ -66,10 +82,16 @@ for attempt in 1 2; do
     echo "Model loaded and ready."
     exit 0
   fi
-  echo "Restarting the ollama container and trying again."
-  docker compose restart ollama >/dev/null 2>&1
-  sleep 10
-  wait_for_ollama || true
+  if [[ $rc -eq 2 ]]; then
+    # On the CPU: a restart gives the container the GPU back.
+    echo "Restarting the ollama container and trying again."
+    docker compose restart ollama >/dev/null 2>&1
+    sleep 10
+    wait_for_ollama || true
+  else
+    # Still loading or slow disk: a restart would throw that progress away. Just try again.
+    echo "Load did not finish in 10 minutes; trying once more without restarting."
+  fi
 done
 echo "Model did not load. Run: sudo ./deploy/check.sh"
 exit 1
