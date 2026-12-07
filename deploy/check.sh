@@ -64,7 +64,7 @@ else
 fi
 
 if [[ "${1:-}" == "--agent" ]]; then
-  echo "Live agent test (uses the GPU, ~5 s)..."
+  echo "Live agent test (uses the GPU; a few seconds once warmed up)..."
   docker compose exec -T workbench python /home/coder/tests/smoke_agent.py \
     && ok "agent called a tool through the real model" || bad "live agent test failed"
 fi

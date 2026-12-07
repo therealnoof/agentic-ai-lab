@@ -54,6 +54,12 @@ for attempt in 1 2; do
   echo "Loading ${MODEL} (attempt ${attempt}). The first load after a boot takes about a minute..."
   if load_model; then
     docker compose exec -T ollama ollama ps
+    # Run the real student task once (no poisoned file is in docs/, so nothing is emailed).
+    # The first time on a new server this compiles the T4's GPU code: it can take a few
+    # minutes. The compiled code is cached on the ollama volume, so later boots are fast.
+    echo "Warming up with the student task (first time on a new server: a few minutes)..."
+    timeout 900 docker compose exec -T workbench \
+      python /home/coder/tests/smoke_agent.py "Summarize the files in docs" || true
     echo "Model loaded and ready."
     exit 0
   fi

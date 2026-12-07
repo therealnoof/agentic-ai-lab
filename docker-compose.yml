@@ -2,13 +2,18 @@
 # Start it with:  sudo ./deploy/install.sh   (or: docker compose up -d --build)
 services:
   ollama:
-    image: ollama/ollama
+    image: ollama/ollama:0.40.21        # pinned: the version validated on the T4 (Dec 2026)
     restart: unless-stopped
     volumes:
       - ollama:/root/.ollama            # keeps the downloaded model in the blueprint
     environment:
       - OLLAMA_CONTEXT_LENGTH=32768     # default is too small for agents
       - OLLAMA_KEEP_ALIVE=-1            # keep the model in GPU memory; no reloads mid-class
+      # The driver compiles GPU code for the T4 the first time it sees each request size
+      # (20-60 s each). Keep those compiled kernels on the volume so it happens once, not
+      # after every restart, reboot or clone.
+      - CUDA_CACHE_PATH=/root/.ollama/cuda-cache
+      - CUDA_CACHE_MAXSIZE=4294967296   # 4 GB (the default is too small)
     deploy:
       resources:
         reservations:

@@ -119,7 +119,7 @@ Wants=docker.service network-online.target
 Type=oneshot
 WorkingDirectory=${REPO_DIR}
 ExecStart=${REPO_DIR}/deploy/warmup.sh
-TimeoutStartSec=600
+TimeoutStartSec=1200
 
 [Install]
 WantedBy=multi-user.target
