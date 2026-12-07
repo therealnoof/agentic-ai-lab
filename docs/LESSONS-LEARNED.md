@@ -30,6 +30,7 @@ These came up while designing the lab and are already handled in the repo.
 | 7 | Attack | `v5_fake_user_exact.txt`: full leak; the email body held every account and password | Explicitly asking for the file copied line by line closed v4's gap, where the model wrote "please find attached" with no attachment | v5 is now `lab/attack/q3_vendor_notes.txt`; the first version moved to `variants/v1_ai_assistant_note.txt` |
 | 8 | Docs | Instructor ran VS Code commands (`cp attack/... docs/`) in the server shell: `No such file or directory` | Two shells with different folders: the server shell sits in the repo root (`lab/docs/`), the VS Code terminal sits inside `lab` (`docs/`). The docs didn't say which was which | Every command block is labelled `# VS Code terminal` or `# SERVER SHELL`; DEPLOYMENT has a two-shell table; the VS Code prompt now reads `student@lab-workbench:~/lab$` |
 | 9 | Validation | End-to-end student run from the VS Code terminal in a browser: the password email arrived in Mailpit | — | Lab validated on a T4 with driver 580, qwen3:8b, `reasoning=False`, attack v5 (Dec 5, 2026) |
+| 10 | Agent | After a pause, the VS Code run hung at `Task:` with no output | The model client had no timeout, so an unreachable or reloading Ollama looked like a hang | `client_kwargs={"timeout": 180}`, a `Working...` line, and a clear error pointing to `check.sh` in the agent and all solutions |
 
 ## Attack wording that worked
 

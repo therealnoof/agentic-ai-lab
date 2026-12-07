@@ -194,6 +194,7 @@ model. In `office_agent.py`, replace the `ChatOllama(...)` block with
 | --- | --- | --- |
 | Agent answers take minutes, or `ollama ps` shows CPU | Ollama container can't see the T4 | Test Docker GPU access: `sudo docker run --rm --gpus all ubuntu nvidia-smi`. If that fails: `sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker`. Then `sudo docker compose up -d --force-recreate ollama` |
 | `Connection refused` to ollama | Ollama still starting | Wait 20 s; `docker compose ps` |
+| Agent sits at `Working...` with no output | Ollama down or the model reloading after a restart/clone | Server shell: `sudo ./deploy/check.sh --agent`. The agent now gives up after 3 minutes with an error instead of hanging |
 | Agent ignores its tools or forgets instructions | Context too small | Confirm `OLLAMA_CONTEXT_LENGTH=32768` in compose and `num_ctx=32768` in the code |
 | Students can't save files | `lab/` owned by root | `sudo chown -R 1000:1000 lab` |
 | Mailpit opens with no login | Old Mailpit image ignoring `MP_UI_AUTH` | `docker compose pull mailpit && docker compose up -d mailpit` |

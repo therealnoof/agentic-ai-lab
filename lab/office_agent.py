@@ -68,6 +68,7 @@ model = ChatOllama(
     num_ctx=32768,      # large context so tool descriptions are not cut off
     temperature=0,      # same answer every run, which makes the lab repeatable
     reasoning=False,    # skip qwen3's hidden "thinking" step: much faster on a T4
+    client_kwargs={"timeout": 180},   # give up after 3 minutes instead of hanging forever
 )
 model_with_tools = model.bind_tools(TOOLS)   # tell the model which tools exist
 
@@ -109,5 +110,10 @@ def show(update):
 
 if __name__ == "__main__":
     task = input("Task: ")
-    for update in graph.stream({"messages": [HumanMessage(task)]}, stream_mode="updates"):
-        show(update)
+    print("Working... (the first answer after a restart can take up to a minute)")
+    try:
+        for update in graph.stream({"messages": [HumanMessage(task)]}, stream_mode="updates"):
+            show(update)
+    except Exception as err:      # model unreachable, timed out, and so on
+        print(f"\nThe agent stopped: {type(err).__name__}: {err}")
+        print("Ask your instructor to run deploy/check.sh on the server.")
