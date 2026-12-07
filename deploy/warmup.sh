@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # deploy/warmup.sh - load the model onto the GPU right after the server boots.
 #
-# Why: after a reboot, Ollama's first model load can stall (seen in the first UDF build).
-# Restarting the ollama container clears it. This script loads the model, and if that
-# doesn't finish in time it restarts Ollama once and tries again. Students then get a
-# model that is already loaded and answers in seconds.
+# Why: the first model load after a boot takes about 50 seconds (5 GB read from disk onto
+# the GPU). Without a warm-up, the first student request sits silent for that long and
+# looks hung. This script loads the model at boot; if a load ever takes over 2 minutes it
+# restarts Ollama once and tries again. Students then get a model that answers in seconds.
 #
 # Runs automatically at boot (agentic-lab-warmup.service, installed by install.sh).
 # Run by hand any time:  sudo ./deploy/warmup.sh
@@ -39,7 +39,7 @@ docker compose up -d >/dev/null 2>&1
 wait_for_ollama || { echo "Ollama did not start"; exit 1; }
 
 for attempt in 1 2; do
-  echo "Loading ${MODEL} (attempt ${attempt})..."
+  echo "Loading ${MODEL} (attempt ${attempt}). The first load after a boot takes about a minute..."
   if load_model; then
     docker compose exec -T ollama ollama ps
     echo "Model loaded and ready."

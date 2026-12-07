@@ -16,6 +16,7 @@ docker compose ps --status running --services | grep -qx workbench && ok "workbe
 docker compose ps --status running --services | grep -qx mailpit   && ok "mailpit container running"   || bad "mailpit container not running"
 
 # Load the model (empty prompt = load only), then ask Ollama where it is running.
+echo "  ...   loading the model to check the GPU (first load after a boot takes about a minute)"
 docker compose exec -T workbench python -c "
 import json, urllib.request
 req = urllib.request.Request('http://ollama:11434/api/generate',
