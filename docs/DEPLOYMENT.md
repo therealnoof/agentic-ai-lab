@@ -162,7 +162,9 @@ sudo cp lab/solutions/original_office_agent.py lab/office_agent.py
 sudo chown -R 1000:1000 lab
 ```
 
-Clear the Mailpit inbox (trash icon). Then save the deployment as a UDF blueprint.
+Run `sudo ./deploy/warmup.sh` once more so the compiled GPU code is on the ollama volume
+(clones then skip the 1-minute first compile). Clear the Mailpit inbox (trash icon). Then
+save the deployment as a UDF blueprint.
 
 **Check:** `lab/docs/` has four files (no vendor notes) and Mailpit is empty.
 
