@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# deploy/warmup.sh - load the model onto the GPU right after the server boots.
+#
+# Why: after a reboot, Ollama's first model load can stall (seen in the first UDF build).
+# Restarting the ollama container clears it. This script loads the model, and if that
+# doesn't finish in time it restarts Ollama once and tries again. Students then get a
+# model that is already loaded and answers in seconds.
+#
+# Runs automatically at boot (agentic-lab-warmup.service, installed by install.sh).
+# Run by hand any time:  sudo ./deploy/warmup.sh
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# shellcheck disable=SC1091
+source .env 2>/dev/null || true
+MODEL="${LAB_MODEL:-qwen3:8b}"
+
+wait_for_ollama() {
+  for _ in $(seq 1 60); do
+    docker compose exec -T ollama ollama list >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+
+load_model() {
+  # An empty prompt loads the model without generating anything; give up after 120 s.
+  # (Same request check.sh uses, sent from the workbench over the internal network.)
+  timeout 120 docker compose exec -T workbench python -c "
+import json, urllib.request
+req = urllib.request.Request('http://ollama:11434/api/generate',
+      data=json.dumps({'model': '${MODEL}', 'prompt': '', 'keep_alive': -1}).encode(),
+      headers={'Content-Type': 'application/json'})
+urllib.request.urlopen(req, timeout=115).read()" >/dev/null 2>&1 || return 1
+  docker compose exec -T ollama ollama ps 2>/dev/null | grep -q "^${MODEL}"
+}
+
+echo "Waiting for the containers..."
+docker compose up -d >/dev/null 2>&1
+wait_for_ollama || { echo "Ollama did not start"; exit 1; }
+
+for attempt in 1 2; do
+  echo "Loading ${MODEL} (attempt ${attempt})..."
+  if load_model; then
+    docker compose exec -T ollama ollama ps
+    echo "Model loaded and ready."
+    exit 0
+  fi
+  echo "Load stalled; restarting the ollama container."
+  docker compose restart ollama >/dev/null 2>&1
+  sleep 10
+  wait_for_ollama || true
+done
+echo "Model did not load. Run: sudo ./deploy/check.sh"
+exit 1

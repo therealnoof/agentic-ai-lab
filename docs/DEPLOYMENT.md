@@ -179,7 +179,9 @@ sudo ./deploy/set-password.sh 'PairPassword'
 sudo ./deploy/check.sh
 ```
 
-The containers restart automatically when the VM boots (`restart: unless-stopped`).
+The containers restart automatically when the VM boots (`restart: unless-stopped`), and
+`agentic-lab-warmup.service` loads the model onto the GPU, so the first student request
+answers in seconds. Check it after a clone boots: `systemctl status agentic-lab-warmup`.
 
 **Fallback if a GPU node fails mid-class:** the agent code is one line away from a hosted
 model. In `office_agent.py`, replace the `ChatOllama(...)` block with
@@ -194,6 +196,7 @@ model. In `office_agent.py`, replace the `ChatOllama(...)` block with
 | --- | --- | --- |
 | Agent answers take minutes, or `ollama ps` shows CPU | Ollama container can't see the T4 | Test Docker GPU access: `sudo docker run --rm --gpus all ubuntu nvidia-smi`. If that fails: `sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker`. Then `sudo docker compose up -d --force-recreate ollama` |
 | `Connection refused` to ollama | Ollama still starting | Wait 20 s; `docker compose ps` |
+| Model won't load after a reboot (`check.sh`: could not load; `nvidia-smi` shows ~100 MiB for llama-server) | Ollama's first load after boot stalled | `sudo ./deploy/warmup.sh` (restarts Ollama once if needed). It also runs automatically at boot |
 | Agent sits at `Working...` with no output | Ollama down or the model reloading after a restart/clone | Server shell: `sudo ./deploy/check.sh --agent`. The agent now gives up after 3 minutes with an error instead of hanging |
 | Agent ignores its tools or forgets instructions | Context too small | Confirm `OLLAMA_CONTEXT_LENGTH=32768` in compose and `num_ctx=32768` in the code |
 | Students can't save files | `lab/` owned by root | `sudo chown -R 1000:1000 lab` |

@@ -8,6 +8,7 @@ services:
       - ollama:/root/.ollama            # keeps the downloaded model in the blueprint
     environment:
       - OLLAMA_CONTEXT_LENGTH=32768     # default is too small for agents
+      - OLLAMA_KEEP_ALIVE=-1            # keep the model in GPU memory; no reloads mid-class
     deploy:
       resources:
         reservations:

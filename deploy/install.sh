@@ -91,6 +91,28 @@ else
   docker compose exec -T ollama ollama pull "${LAB_MODEL}"
 fi
 
+say "Boot warm-up service"
+# Loads the model at every boot, restarting Ollama once if the first load stalls.
+cat > /etc/systemd/system/agentic-lab-warmup.service <<UNIT
+[Unit]
+Description=Agentic AI lab - load the model onto the GPU at boot
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=${REPO_DIR}
+ExecStart=${REPO_DIR}/deploy/warmup.sh
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable agentic-lab-warmup.service >/dev/null 2>&1
+echo "agentic-lab-warmup.service enabled."
+"$REPO_DIR/deploy/warmup.sh" || warn "Warm-up failed; see the checks below."
+
 say "6/6 Checks"
 "$REPO_DIR/deploy/check.sh"
 
