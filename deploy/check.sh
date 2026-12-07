@@ -23,13 +23,13 @@ req = urllib.request.Request('http://ollama:11434/api/generate',
       data=json.dumps({'model': '${MODEL}', 'prompt': '', 'keep_alive': '10m'}).encode(),
       headers={'Content-Type': 'application/json'})
 urllib.request.urlopen(req, timeout=180).read()" >/dev/null 2>&1
-PROC=$(docker compose exec -T ollama ollama ps 2>/dev/null | awk -v m="${MODEL}" '$1==m' | grep -oE '[0-9]+% *(GPU|CPU)([/ ]+[0-9]+% *(GPU|CPU))?' | head -1)
-if [[ "$PROC" == "100% GPU" ]]; then
-  ok "model runs on the GPU (ollama ps: ${PROC})"
-elif [[ -n "$PROC" ]]; then
-  bad "model is not fully on the GPU (ollama ps: ${PROC}). See DEPLOYMENT.md troubleshooting."
+USED=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' ')
+if [[ -n "$USED" && "$USED" -ge 2000 ]]; then
+  ok "model runs on the GPU (${USED} MiB of GPU memory in use)"
+elif [[ -n "$USED" ]]; then
+  bad "model is on the CPU (only ${USED} MiB of GPU memory in use). Fix: sudo ./deploy/warmup.sh"
 else
-  bad "could not load ${MODEL} to check GPU use (docker compose exec ollama ollama ps)"
+  bad "nvidia-smi failed on the host; see DEPLOYMENT.md Phase 1"
 fi
 
 docker compose exec -T ollama ollama list 2>/dev/null | grep -q "^${MODEL}" \

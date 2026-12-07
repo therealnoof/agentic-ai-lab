@@ -63,6 +63,22 @@ if ! docker info 2>/dev/null | grep -qi nvidia; then
 fi
 echo "NVIDIA runtime registered with Docker."
 
+# Docker's default (systemd) cgroup driver can silently take the GPU away from running
+# containers whenever systemd reloads (e.g. "systemctl daemon-reload", package installs).
+# Ollama then falls back to the CPU with no error. The cgroupfs driver avoids it.
+python3 - <<'PY'
+import json, os
+p = "/etc/docker/daemon.json"
+cfg = json.load(open(p)) if os.path.exists(p) and os.path.getsize(p) else {}
+opts = [o for o in cfg.get("exec-opts", []) if not o.startswith("native.cgroupdriver")]
+cfg["exec-opts"] = opts + ["native.cgroupdriver=cgroupfs"]
+json.dump(cfg, open(p, "w"), indent=2)
+PY
+if ! docker info 2>/dev/null | grep -q "Cgroup Driver: cgroupfs"; then
+  systemctl restart docker
+fi
+echo "Docker cgroup driver: $(docker info --format '{{.CgroupDriver}}')"
+
 say "4/6 Student password (.env)"
 if [[ -f .env && -z "${1:-}" ]]; then
   echo ".env already exists; keeping its password. Change it with deploy/set-password.sh"

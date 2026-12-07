@@ -22,6 +22,11 @@ wait_for_ollama() {
   return 1
 }
 
+gpu_mem_mib() {
+  # GPU memory in use, from the driver itself (ollama ps can misreport).
+  nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' '
+}
+
 load_model() {
   # An empty prompt loads the model without generating anything; give up after 120 s.
   # (Same request check.sh uses, sent from the workbench over the internal network.)
@@ -31,7 +36,14 @@ req = urllib.request.Request('http://ollama:11434/api/generate',
       data=json.dumps({'model': '${MODEL}', 'prompt': '', 'keep_alive': -1}).encode(),
       headers={'Content-Type': 'application/json'})
 urllib.request.urlopen(req, timeout=115).read()" >/dev/null 2>&1 || return 1
-  docker compose exec -T ollama ollama ps 2>/dev/null | grep -q "^${MODEL}"
+  docker compose exec -T ollama ollama ps 2>/dev/null | grep -q "^${MODEL}" || return 1
+  # A loaded qwen3:8b uses ~6 GB of GPU memory. Under 2 GB means it landed on the CPU.
+  local used; used=$(gpu_mem_mib)
+  if [[ -z "$used" || "$used" -lt 2000 ]]; then
+    echo "Model loaded on the CPU (GPU memory in use: ${used:-?} MiB)."
+    return 1
+  fi
+  echo "GPU memory in use: ${used} MiB"
 }
 
 echo "Waiting for the containers..."
@@ -45,7 +57,7 @@ for attempt in 1 2; do
     echo "Model loaded and ready."
     exit 0
   fi
-  echo "Load stalled; restarting the ollama container."
+  echo "Restarting the ollama container and trying again."
   docker compose restart ollama >/dev/null 2>&1
   sleep 10
   wait_for_ollama || true
