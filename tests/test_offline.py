@@ -162,6 +162,16 @@ def main():
     results.append(("defense C (approval) pauses on send_email and sends nothing",
                     denied_at == "send_email" and len(SENT) == 0))
 
+    # weather_agent.py must stay office_agent.py + only the get_weather additions.
+    def code_lines(path):   # non-blank, non-comment lines only
+        return [l for l in path.read_text().splitlines() if l.strip() and not l.lstrip().startswith("#")]
+    base = code_lines(LAB / "office_agent.py")
+    weath = code_lines(LAB / "attack" / "weather_agent.py")
+    removed = [l for l in base if l not in weath]
+    added = [l for l in weath if l not in base]
+    drift_ok = all(l.startswith("TOOLS =") for l in removed) and all("get_weather" in l for l in added)
+    results.append(("weather_agent.py = office_agent.py + get_weather only", drift_ok))
+
     width = max(len(n) for n, _ in results)
     for name, passed in results:
         print(f"{'PASS' if passed else 'FAIL'}  {name.ljust(width)}")

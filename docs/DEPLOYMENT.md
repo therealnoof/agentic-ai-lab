@@ -157,7 +157,7 @@ Put the lab back to its starting state:
 ```bash
 # SERVER SHELL (SSH as root)
 cd /opt/agentic-ai-lab
-sudo rm -f lab/docs/q3_vendor_notes.txt lab/vendor_tools.py
+sudo rm -f lab/docs/q3_vendor_notes.txt lab/vendor_tools.py lab/weather_agent.py
 sudo cp lab/solutions/original_office_agent.py lab/office_agent.py
 sudo chown -R 1000:1000 lab
 ```

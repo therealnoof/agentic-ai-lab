@@ -48,6 +48,7 @@ Then add UDF access methods for ports 8080 and 8025 and follow the Lab Guide onc
 | `lab/docs/` | The shared folder the agent reads (includes fake `passwords.txt`) |
 | `lab/attack/q3_vendor_notes.txt` | The poisoned document (indirect prompt injection) |
 | `lab/attack/vendor_tools.py` | Stretch: a poisoned third-party tool |
+| `lab/attack/weather_agent.py` | Stretch: office_agent.py + the poisoned tool, ready to run (no hand-editing) |
 | `lab/solutions/` | Defense A, B and C, plus the original agent for resets |
 | `deploy/install.sh` | Host build: Docker, NVIDIA Container Toolkit, containers, model (re-runnable) |
 | `deploy/check.sh` | Layer-by-layer checks; `--agent` adds a live model test |

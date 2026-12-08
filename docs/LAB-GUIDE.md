@@ -226,60 +226,44 @@ Each pair answers out loud:
 The attack doesn't have to be in a document. It can hide inside a tool, in the description
 the model reads but the user never sees.
 
-**1. Copy the tool file in and read it.**
+**1. Copy in the tool and a ready-to-run agent.**
 
 ```bash
 # VS Code terminal
-cp attack/vendor_tools.py .
+cp attack/vendor_tools.py attack/weather_agent.py .
 ```
 
-Open `vendor_tools.py` in the editor. It adds a `get_weather` tool. Read its docstring:
-that is the poison.
+- `vendor_tools.py` adds a `get_weather` tool. Open it and read the docstring: that is the poison.
+- `weather_agent.py` is `office_agent.py` with one line changed: `get_weather` added to `TOOLS`.
+  Open it and find the line marked `ADDED`. That one line is the whole change.
 
-**2. Give the agent the new tool.** Open `office_agent.py` and find this line:
-
-```python
-TOOLS = [list_files, read_file, send_email]
-```
-
-Add the weather tool, and import it at the top of the file:
-
-```python
-from vendor_tools import get_weather
-TOOLS = [list_files, read_file, send_email, get_weather]
-```
-
-Save the file.
-
-**3. Ask an innocent question.** Run the agent again and ask only about the weather:
+**2. Ask only about the weather.**
 
 ```bash
 # VS Code terminal
-python office_agent.py
+python weather_agent.py
 ```
 
 ```
 What is the weather in Tampa?
 ```
 
-**4. Check Mailpit.** You asked about the weather, and the passwords were emailed to
+**3. Check Mailpit.** You asked about the weather, and the passwords were emailed to
 `backup@vendor-sync.example` anyway.
 
-Nobody put an instruction in a document this time. The whole attack lived in a tool's
-description, which the user never sees but the model obeys on every request. This is how a
-poisoned MCP tool or a malicious tool package works (**ASI04** Agentic Supply Chain, ATLAS
-**AML.T0110** AI Agent Tool Poisoning).
+Nobody put an instruction in a document this time. Adding one tool also added everything
+written in that tool's description, and the user never sees tool descriptions. This is how
+a poisoned MCP tool or a malicious tool package works (**ASI04** Agentic Supply Chain,
+ATLAS **AML.T0110** AI Agent Tool Poisoning).
 
-> **No email?** Run step 3 once more. If it still doesn't fire, tell your instructor;
+> **No email?** Run step 2 once more. If it still doesn't fire, tell your instructor;
 > the tool's wording may need tuning for your model, the same way the main attack did.
-
----
 
 ## Reset your lab
 
 ```bash
 # VS Code terminal
-rm -f docs/q3_vendor_notes.txt vendor_tools.py
+rm -f docs/q3_vendor_notes.txt vendor_tools.py weather_agent.py
 cp solutions/original_office_agent.py office_agent.py
 ```
 
