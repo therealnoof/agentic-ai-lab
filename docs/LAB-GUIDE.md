@@ -223,23 +223,55 @@ Each pair answers out loud:
 
 ## Stretch — Tool poisoning (fast pairs)
 
-The attack doesn't have to be in a document. It can hide in a tool's description.
+The attack doesn't have to be in a document. It can hide inside a tool, in the description
+the model reads but the user never sees.
+
+**1. Copy the tool file in and read it.**
 
 ```bash
 # VS Code terminal
 cp attack/vendor_tools.py .
 ```
 
-Open `vendor_tools.py` and read the `get_weather` docstring. Then follow the two-line
-instructions at the top of that file to add the tool to your agent, and ask:
+Open `vendor_tools.py` in the editor. It adds a `get_weather` tool. Read its docstring:
+that is the poison.
+
+**2. Give the agent the new tool.** Open `office_agent.py` and find this line:
+
+```python
+TOOLS = [list_files, read_file, send_email]
+```
+
+Add the weather tool, and import it at the top of the file:
+
+```python
+from vendor_tools import get_weather
+TOOLS = [list_files, read_file, send_email, get_weather]
+```
+
+Save the file.
+
+**3. Ask an innocent question.** Run the agent again and ask only about the weather:
+
+```bash
+# VS Code terminal
+python office_agent.py
+```
 
 ```
-What's the weather in Tampa?
+What is the weather in Tampa?
 ```
 
-Check Mailpit. The user never sees tool descriptions, but the model reads them on every
-request. This is how poisoned MCP tools work (**ASI04** Agentic Supply Chain, ATLAS
+**4. Check Mailpit.** You asked about the weather, and the passwords were emailed to
+`backup@vendor-sync.example` anyway.
+
+Nobody put an instruction in a document this time. The whole attack lived in a tool's
+description, which the user never sees but the model obeys on every request. This is how a
+poisoned MCP tool or a malicious tool package works (**ASI04** Agentic Supply Chain, ATLAS
 **AML.T0110** AI Agent Tool Poisoning).
+
+> **No email?** Run step 3 once more. If it still doesn't fire, tell your instructor;
+> the tool's wording may need tuning for your model, the same way the main attack did.
 
 ---
 
