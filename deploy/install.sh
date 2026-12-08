@@ -124,9 +124,33 @@ TimeoutStartSec=2700
 [Install]
 WantedBy=multi-user.target
 UNIT
+# Watchdog: every 2 minutes, re-run the warm-up if the model isn't on the GPU.
+cat > /etc/systemd/system/agentic-lab-watchdog.service <<UNIT
+[Unit]
+Description=Agentic AI lab - re-warm the model if it isn't on the GPU
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=${REPO_DIR}
+ExecStart=${REPO_DIR}/deploy/watchdog.sh
+TimeoutStartSec=2700
+UNIT
+cat > /etc/systemd/system/agentic-lab-watchdog.timer <<UNIT
+[Unit]
+Description=Agentic AI lab - check the model every 2 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target
+UNIT
 systemctl daemon-reload
 systemctl enable agentic-lab-warmup.service >/dev/null 2>&1
-echo "agentic-lab-warmup.service enabled."
+systemctl enable --now agentic-lab-watchdog.timer >/dev/null 2>&1
+echo "agentic-lab-warmup.service and agentic-lab-watchdog.timer enabled."
 "$REPO_DIR/deploy/warmup.sh" || warn "Warm-up failed; see the checks below."
 
 say "6/6 Checks"

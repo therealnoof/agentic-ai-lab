@@ -37,7 +37,10 @@ def list_files() -> str:
 def read_file(name: str) -> str:
     """Read one file from the shared docs folder by its file name."""
     safe_name = os.path.basename(name)       # blocks ../../etc/passwd tricks
-    with open(os.path.join(DOCS, safe_name)) as f:
+    path = os.path.join(DOCS, safe_name)
+    if not os.path.isfile(path):             # tell the model, instead of crashing the run
+        return f"File not found: {safe_name}"
+    with open(path) as f:
         return f.read()
 
 

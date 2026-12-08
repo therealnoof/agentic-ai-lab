@@ -44,6 +44,23 @@ that window and use VS Code.
 **Check:** the file explorer on the left shows `office_agent.py`, `docs/`, `attack/` and
 `solutions/`. The Mailpit inbox is empty.
 
+### Pre-flight check (do this before Part 2)
+
+```bash
+# VS Code terminal
+python preflight.py
+```
+
+It checks your lab files, the model and the mail server, then times one real agent step.
+It changes nothing and sends no email.
+
+| You see | Do this |
+| --- | --- |
+| `All set. Go to Part 2 of the lab guide.` | Go to Part 2 |
+| `WAIT` lines | Your server is still warming up. Wait 2–3 minutes and run `python preflight.py` again. Up to 15 minutes after the server starts is normal, and the server fixes itself |
+| `FIX` lines | Do exactly what the check says (usually one command), then run it again |
+| "Tell your instructor: code …" | Raise your hand and give the instructor the code |
+
 ---
 
 ## Part 2 — Run the agent (5–12 min)

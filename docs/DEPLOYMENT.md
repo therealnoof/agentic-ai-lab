@@ -184,6 +184,11 @@ sudo ./deploy/set-password.sh 'PairPassword'
 sudo ./deploy/check.sh
 ```
 
+Students run `python preflight.py` in the VS Code terminal before starting; it tells them
+to wait, to run one command, or to call you with a short code (FILES, PYTHON, OLLAMA,
+MODEL, GPU, SLOW, TOOLS, AGENT, MAIL). The table at the end of this guide says what each
+code means. You should not need to SSH into each student's server.
+
 The containers restart automatically when the VM boots (`restart: unless-stopped`), and
 `agentic-lab-warmup.service` loads the model onto the GPU, so the first student request
 answers in seconds. Check it after a clone boots: `systemctl status agentic-lab-warmup`.
@@ -211,3 +216,31 @@ model. In `office_agent.py`, replace the `ChatOllama(...)` block with
 | Mailpit opens with no login | Old Mailpit image ignoring `MP_UI_AUTH` | `docker compose pull mailpit && docker compose up -d mailpit` |
 | `python: command not found` in the VS Code terminal | Login shell reset `PATH`, dropping the venv | Rebuild the workbench (`sudo docker compose up -d --build workbench`); quick workaround: `source /home/coder/venv/bin/activate` |
 | VS Code asks for a password nobody knows | `.env` changed after the containers started | `sudo ./deploy/set-password.sh 'NewPass'` |
+
+---
+
+## Student pre-flight codes
+
+`lab/preflight.py` gives students one of these codes when something needs the instructor.
+Run the fixes from the **server shell** of that student's lab server.
+
+| Code | Meaning | Fix |
+| --- | --- | --- |
+| FILES | `lab/docs/` is missing files | Phase 5 reset commands |
+| PYTHON | LangGraph not found in the VS Code terminal | `sudo docker compose up -d --build workbench` |
+| OLLAMA | Model server not answering after 15 min | `sudo docker compose up -d`, then `sudo ./deploy/warmup.sh` |
+| MODEL | Model not downloaded | `sudo docker compose exec ollama ollama pull qwen3:8b` |
+| GPU | Model still on the CPU after 10 min | `sudo ./deploy/warmup.sh`; if it persists, `sudo ./deploy/check.sh` |
+| SLOW | Agent step over 20 s twice in a row | `sudo ./deploy/warmup.sh` (re-runs the GPU warm-up) |
+| TOOLS / AGENT | Agent didn't use its tools, or errored | `sudo ./deploy/check.sh --agent` and read the failing line |
+| MAIL | Mailpit not reachable | `sudo docker compose up -d mailpit` |
+
+Background jobs that keep a server ready on their own:
+
+| Job | When | Does |
+| --- | --- | --- |
+| `agentic-lab-warmup.service` | At boot | Reads the model from disk, loads it on the GPU, warms the GPU code |
+| `agentic-lab-watchdog.timer` | Every 2 min | Re-runs the warm-up if the model isn't in GPU memory (and none is running) |
+
+Check them with `systemctl list-timers agentic-lab-watchdog.timer` and
+`journalctl -u agentic-lab-watchdog -u agentic-lab-warmup -b --no-pager | tail -n 20`.

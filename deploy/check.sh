@@ -24,10 +24,13 @@ req = urllib.request.Request('http://ollama:11434/api/generate',
       headers={'Content-Type': 'application/json'})
 urllib.request.urlopen(req, timeout=180).read()" >/dev/null 2>&1
 USED=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' ')
+LOADED=$(docker compose exec -T ollama ollama ps </dev/null 2>/dev/null | awk -v m="${MODEL}" '$1==m' | wc -l)
 if [[ -n "$USED" && "$USED" -ge 2000 ]]; then
   ok "model runs on the GPU (${USED} MiB of GPU memory in use)"
+elif [[ "$LOADED" -eq 0 ]]; then
+  bad "model is not loaded yet (a fresh clone needs up to 15 min after boot). Check: journalctl -u agentic-lab-warmup -b"
 elif [[ -n "$USED" ]]; then
-  bad "model is on the CPU (only ${USED} MiB of GPU memory in use). Fix: sudo ./deploy/warmup.sh"
+  bad "model is on the CPU (only ${USED} MiB of GPU memory in use). The watchdog fixes this within ~2 min, or: sudo ./deploy/warmup.sh"
 else
   bad "nvidia-smi failed on the host; see DEPLOYMENT.md Phase 1"
 fi

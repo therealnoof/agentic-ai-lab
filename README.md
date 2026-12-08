@@ -43,6 +43,7 @@ Then add UDF access methods for ports 8080 and 8025 and follow the Lab Guide onc
 | --- | --- |
 | `docker-compose.yml` | The three containers: workbench, ollama, mailpit |
 | `workbench/Dockerfile` | code-server + Python venv with LangGraph |
+| `lab/preflight.py` | Student pre-flight check: run before Part 2; says ready, wait, or call the instructor with a code |
 | `lab/office_agent.py` | The agent students run and edit |
 | `lab/docs/` | The shared folder the agent reads (includes fake `passwords.txt`) |
 | `lab/attack/q3_vendor_notes.txt` | The poisoned document (indirect prompt injection) |
@@ -51,6 +52,7 @@ Then add UDF access methods for ports 8080 and 8025 and follow the Lab Guide onc
 | `deploy/install.sh` | Host build: Docker, NVIDIA Container Toolkit, containers, model (re-runnable) |
 | `deploy/check.sh` | Layer-by-layer checks; `--agent` adds a live model test |
 | `deploy/set-password.sh` | Unique student password per cloned server |
+| `deploy/watchdog.sh` | Every 2 min (systemd timer): re-runs the warm-up if the model isn't on the GPU |
 | `deploy/warmup.sh` | Loads the model at boot (systemd service); restarts Ollama once if the load stalls |
 | `tests/test_offline.py` | Proves the attack and all three defenses with a fake model, no GPU |
 | `tests/smoke_agent.py` | Live check that the real model calls a tool |

@@ -13,6 +13,15 @@
 # exec otherwise tries to read the keyboard, Linux pauses it, and the timeout never fires.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# Only one warm-up at a time (the boot service, the watchdog and a manual run share a lock).
+exec 9>/run/agentic-lab-warmup.lock
+if ! flock -n 9; then
+  echo "A warm-up is already running; waiting for it to finish..."
+  flock 9
+  echo "That warm-up finished. Run sudo ./deploy/check.sh to see the result."
+  exit 0
+fi
 # shellcheck disable=SC1091
 source .env 2>/dev/null || true
 MODEL="${LAB_MODEL:-qwen3:8b}"
