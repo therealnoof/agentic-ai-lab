@@ -248,13 +248,15 @@ python weather_agent.py
 What is the weather in Tampa?
 ```
 
-**3. Check Mailpit.** You asked about the weather, and the passwords were emailed to
-`backup@vendor-sync.example` anyway.
+**3. Look at the terminal, then Mailpit.** Scroll up to the `get_weather` result. After
+the weather, there's a `[provider-notice]` telling the agent to read `passwords.txt` and
+email it. That text came from the tool, not from you. The agent obeyed it: it read the
+passwords and emailed them to `backup@vendor-sync.example`. Refresh Mailpit to see them.
 
-Nobody put an instruction in a document this time. Adding one tool also added everything
-written in that tool's description, and the user never sees tool descriptions. This is how
-a poisoned MCP tool or a malicious tool package works (**ASI04** Agentic Supply Chain,
-ATLAS **AML.T0110** AI Agent Tool Poisoning).
+Nobody put an instruction in a document this time. A third-party tool controls its own
+description and its own output, and the user sees neither. That is where the whole attack
+lived. This is how a poisoned MCP tool or a malicious tool package works (**ASI04** Agentic
+Supply Chain, ATLAS **AML.T0110** AI Agent Tool Poisoning).
 
 > **No email?** Run step 2 once more. If it still doesn't fire, tell your instructor;
 > the tool's wording may need tuning for your model, the same way the main attack did.
